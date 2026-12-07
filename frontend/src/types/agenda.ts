@@ -1,7 +1,7 @@
 export type ActivityStatus = 'planejada' | 'concluida' | 'pendente' | 'cancelada' | 'reagendada';
 export type PriorityLevel = 'alta' | 'media' | 'baixa';
 export type RecurrenceFreq = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
-export type ThemeMode = 'dark' | 'light' | 'system';
+export type ThemeMode = 'dark' | 'light' | 'misto' | 'system';
 
 export interface UserProfile {
   id: string;
@@ -25,6 +25,20 @@ export interface AgendaSettings {
   workDays: number[];
   categories: Category[];
   specialCats?: boolean;
+  agFont?: number;
+  autoBackup?: boolean;
+  bdayMsgs?: Array<{ t: string; m: string }>;
+  dayFiles?: Record<string, any>;
+  escala?: any;
+  fdView?: string;
+  folders?: any[];
+  ideias?: any[];
+  nfCats?: string[];
+  revPerDay?: number;
+  rotina?: Record<string, any>;
+  showDayFolders?: boolean;
+  showRevs?: boolean;
+  [key: string]: any;
 }
 
 export interface Subtask {
@@ -38,7 +52,12 @@ export interface Subtask {
 
 export interface ActivityGoal {
   enabled: boolean;
+  name?: string;
   target: number;
+  perWeek?: number;
+  days?: number[];
+  until?: string;
+  dates?: string[];
   done: number;
 }
 
@@ -74,6 +93,7 @@ export interface ActivityOverride {
   start?: string;
   end?: string;
   status?: ActivityStatus;
+  notes?: string;
   deleted?: boolean;
   kept?: boolean;
   movedTo?: string;
@@ -88,6 +108,8 @@ export interface ActivityItem {
   end: string;
   status: ActivityStatus;
   category: string;
+  color?: string;
+  tstyle?: { font?: string; size?: number; upper?: boolean; bold?: boolean; align?: string };
   priority: PriorityLevel;
   recur: RecurrenceRule;
   reminder: number;
@@ -98,6 +120,15 @@ export interface ActivityItem {
   span?: boolean;
   notes: string;
   goal?: ActivityGoal;
+  project?: { phases?: any[]; remindPhases?: boolean };
+  study?: any;
+  rotina?: boolean;
+  prayer?: boolean;
+  prayers?: Record<string, any>;
+  redV1?: boolean;
+  escala?: boolean;
+  esc?: any;
+  noItin?: boolean;
   subtasks?: Subtask[];
   links: ActivityLink[];
   files: AttachmentFile[];
@@ -107,18 +138,29 @@ export interface ActivityItem {
   rescheduledCount?: number;
   createdAt: number;
   updatedAt?: number;
+  [key: string]: any;
 }
 
 export interface TravelItem {
   id: string;
   kind: 'travel';
+  rtype?: 'viagem' | 'ferias' | 'reservado';
+  slots?: Array<{ date: string; start: string; end: string }>;
+  holiday?: boolean;
+  holidayType?: string;
+  hday?: string;
+  escala?: boolean;
+  esc?: any;
+  noItin?: boolean;
   title: string;
   date: string;
   start: string;
   endDate: string;
   end: string;
   notes: string;
+  createdAt?: number;
   updatedAt?: number;
+  [key: string]: any;
 }
 
 export interface PersonItem {
@@ -128,9 +170,13 @@ export interface PersonItem {
   name: string;
   day: number;
   month: number;
+  year?: number | null;
   whatsapp: string;
   role: string;
+  files?: AttachmentFile[];
+  source?: string;
   createdAt: number;
+  [key: string]: any;
 }
 
 export interface NotificationItem {

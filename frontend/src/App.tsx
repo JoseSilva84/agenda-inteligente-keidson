@@ -43,14 +43,16 @@ function clampFabPosition(x: number, y: number): FabPosition {
 
 interface AgendaShellProps {
   user: UserProfile;
+  theme: ThemeMode;
   effectiveDark: boolean;
   onToggleTheme: () => void;
   onLogout: () => void;
-  onSetTheme: (mode: 'dark' | 'light') => void;
+  onSetTheme: (mode: 'dark' | 'light' | 'misto') => void;
 }
 
 const AgendaShell: React.FC<AgendaShellProps> = ({
   user,
+  theme,
   effectiveDark,
   onToggleTheme,
   onLogout,
@@ -59,7 +61,10 @@ const AgendaShell: React.FC<AgendaShellProps> = ({
   const qTimerRef = useRef<any>(null);
   const utilityMenuRef = useRef<HTMLDetailsElement>(null);
   const utilityMenuTimerRef = useRef<any>(null);
+  const openedByHoverAtRef = useRef<number>(0);
   const notifSubTimerRef = useRef<any>(null);
+  const onSetThemeRef = useRef(onSetTheme);
+  onSetThemeRef.current = onSetTheme;
   const [isNotifSubOpen, setIsNotifSubOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isAiMaximized, setIsAiMaximized] = useState(false);
@@ -234,9 +239,9 @@ const AgendaShell: React.FC<AgendaShellProps> = ({
   };
 
   useEffect(() => {
-    initAgendaEngine(onSetTheme);
+    initAgendaEngine((mode: 'dark' | 'light' | 'misto') => onSetThemeRef.current(mode));
     render();
-  }, [onSetTheme]);
+  }, []);
 
   useEffect(() => {
     const closeOnOutsideClick = (event: MouseEvent) => {
@@ -301,8 +306,9 @@ const AgendaShell: React.FC<AgendaShellProps> = ({
       clearTimeout(utilityMenuTimerRef.current);
       utilityMenuTimerRef.current = null;
     }
-    if (utilityMenuRef.current) {
+    if (utilityMenuRef.current && !utilityMenuRef.current.open) {
       utilityMenuRef.current.open = true;
+      openedByHoverAtRef.current = Date.now();
     }
   };
 
@@ -377,16 +383,31 @@ const AgendaShell: React.FC<AgendaShellProps> = ({
               }
             }}
           >
-            <summary className="iconbtn utility-trigger" aria-label="Mais opções: tema, notificações e bloquear agenda" title="Mais opções">
+            <summary
+              className="iconbtn utility-trigger"
+              aria-label="Mais opções: tema, notificações e bloquear agenda"
+              title="Mais opções"
+              onClick={(e) => {
+                if (utilityMenuRef.current?.open && Date.now() - openedByHoverAtRef.current < 600) {
+                  e.preventDefault();
+                }
+              }}
+            >
               <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" />
               </svg>
               <span className="badge" id="utility-count"></span>
             </summary>
             <div className="utility-panel" aria-label="Opções da agenda">
-              <button type="button" onClick={() => { onToggleTheme(); closeUtilityMenu(); }}>
-                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  {effectiveDark ? (
+              <button type="button" id="btn-toggle-theme" onClick={() => { onToggleTheme(); closeUtilityMenu(); }}>
+                <svg className="i utility-item-icon" id="theme-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  {theme === 'misto' ? (
+                    <>
+                      <rect x="3" y="4" width="18" height="16" rx="2" />
+                      <path d="M3 9h18M9 9v11" fill="none" />
+                      <path d="M3 4h18v5H3zM3 9h6v11H3z" fill="currentColor" stroke="none" opacity=".55" />
+                    </>
+                  ) : effectiveDark ? (
                     <>
                       <circle cx="12" cy="12" r="4" />
                       <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
@@ -395,7 +416,7 @@ const AgendaShell: React.FC<AgendaShellProps> = ({
                     <path d="M20.3 15.4A8.5 8.5 0 0 1 8.6 3.7 8.5 8.5 0 1 0 20.3 15.4Z" />
                   )}
                 </svg>
-                <span>{effectiveDark ? 'Modo claro' : 'Modo dark'}</span>
+                <span id="theme-label-txt">{theme === 'misto' ? 'Modo claro' : effectiveDark ? 'Modo misto' : 'Modo dark'}</span>
               </button>
               <div
                 className="utility-sub-wrap"
@@ -469,12 +490,53 @@ const AgendaShell: React.FC<AgendaShellProps> = ({
                   </div>
                 </div>
               </div>
+              <button type="button" data-act="doc-import" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 2h8l5 5v15H6z" /><path d="M14 2v5h5M12 11v7M9 15l3 3 3-3" />
+                </svg>
+                <span>Anexar doc</span>
+              </button>
+              <button type="button" data-act="apple-cal" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4.5" width="18" height="16" rx="3" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 12.5v5M9.5 15l2.5 2.5 2.5-2.5" />
+                </svg>
+                <span>Enviar Apple</span>
+              </button>
+              <button type="button" data-act="selmode" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3.5" y="3.5" width="17" height="17" rx="3" strokeDasharray="3 2.5" /><path d="M8 12.5l2.8 2.8L16.5 9.5" />
+                </svg>
+                <span>Selecionar</span>
+              </button>
+              <button type="button" data-act="toggle-touch-lock" id="menu-lock" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2" /><path id="menu-lock-shackle" d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
+                </svg>
+                <span id="menu-lock-lbl">Bloquear</span>
+              </button>
+              <button type="button" data-act="rev-panel" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11a8 8 0 0 0-14.7-4.4L3 9" /><path d="M3 4v5h5" /><path d="M4 13a8 8 0 0 0 14.7 4.4L21 15" /><path d="M21 20v-5h-5" />
+                </svg>
+                <span>Revisar hoje</span><b className="menu-cnt num" id="menu-rev-n" hidden></b>
+              </button>
+              <button type="button" data-act="study-dash" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                </svg>
+                <span>Painel de estudos</span>
+              </button>
+              <button type="button" data-act="rev-vis" id="menu-revvis" onClick={closeUtilityMenu}>
+                <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+                </svg>
+                <span id="menu-revvis-lbl">Ocultar revisões</span>
+              </button>
               <button type="button" onClick={() => { closeUtilityMenu(); onLogout(); }}>
                 <svg className="i utility-item-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="5" y="10" width="14" height="10" rx="2" />
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
                 </svg>
-                <span>Bloquear agenda</span>
+                <span>Sair / Bloquear agenda</span>
               </button>
             </div>
           </details>
@@ -553,14 +615,20 @@ export const App: React.FC = () => {
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => {
-    const resolved = effectiveDark ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', resolved);
+    if (theme === 'misto') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.setAttribute('data-mixed', '1');
+    } else {
+      const resolved = effectiveDark ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.removeAttribute('data-mixed');
+    }
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch {}
   }, [theme, effectiveDark]);
 
-  const handleSetTheme = (nextMode: 'dark' | 'light') => {
+  const handleSetTheme = (nextMode: 'dark' | 'light' | 'misto') => {
     setTheme(nextMode);
     if (token) {
       api.patch('/auth/theme', { theme: nextMode }).catch(() => {});
@@ -568,7 +636,7 @@ export const App: React.FC = () => {
   };
 
   const handleToggleTheme = () => {
-    handleSetTheme(effectiveDark ? 'light' : 'dark');
+    handleSetTheme(theme === 'light' ? 'dark' : effectiveDark ? 'misto' : 'light');
   };
 
   const handleLogout = () => {
@@ -610,19 +678,20 @@ export const App: React.FC = () => {
               onSuccess={(u, t) => {
                 setUser(u);
                 setToken(t);
-                if (u.theme === 'light' || u.theme === 'dark') {
+                if (u.theme === 'light' || u.theme === 'dark' || u.theme === 'misto') {
                   setTheme(u.theme);
                 }
               }}
               theme={theme}
               effectiveDark={effectiveDark}
-              onToggleTheme={handleToggleTheme}
+              onToggleTheme={() => handleSetTheme(effectiveDark ? 'light' : 'dark')}
             />
           </motion.div>
         ) : (
           <AgendaShell
             key="agenda-shell"
             user={user}
+            theme={theme}
             effectiveDark={effectiveDark}
             onToggleTheme={handleToggleTheme}
             onLogout={handleLogout}

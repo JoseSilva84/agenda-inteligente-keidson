@@ -38,6 +38,7 @@ model UserSettings {
   workDays    Json     @default("[1,2,3,4,5]")
   categories  Json
   specialCats Boolean  @default(true)
+  extra       Json?
   updatedAt   DateTime @updatedAt
 }
 
@@ -67,6 +68,7 @@ model Activity {
   history          Json    @default("[]")
   overrides        Json    @default("{}")
   origin           Json?
+  extra            Json?
   rescheduledCount Int     @default(0)
   createdAt        BigInt
   updatedAt        BigInt
@@ -84,6 +86,7 @@ model Travel {
   endDate   String // YYYY-MM-DD
   end       String // HH:MM
   notes     String @default("")
+  extra     Json?
   updatedAt BigInt
 
   @@index([userId, date])
@@ -99,6 +102,7 @@ model Person {
   month     Int
   whatsapp  String @default("")
   role      String @default("")
+  extra     Json?
   createdAt BigInt
 
   @@index([userId, type])

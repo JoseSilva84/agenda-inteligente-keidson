@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 import { prisma, isPostgresConnected, loadLocalStore, saveLocalStore, DEFAULT_SETTINGS, DEFAULT_CATEGORIES, DATA_DIR } from '../lib/db';
@@ -88,6 +89,35 @@ async function ensureDiskCachedFile(
 const router = Router();
 router.use(authMiddleware);
 
+const SETTINGS_CORE_KEYS = new Set(['id', 'userId', 'kind', 'mode', 'workStart', 'workEnd', 'workDays', 'categories', 'specialCats', 'updatedAt', 'extra']);
+const ACTIVITY_CORE_KEYS = new Set([
+  'id', 'userId', 'kind', 'title', 'date', 'start', 'end', 'status', 'category', 'priority',
+  'recur', 'reminder', 'fixed', 'deadline', 'autoResched', 'kept', 'span', 'notes', 'goal',
+  'subtasks', 'links', 'files', 'history', 'overrides', 'origin', 'rescheduledCount',
+  'createdAt', 'updatedAt', 'extra'
+]);
+const TRAVEL_CORE_KEYS = new Set(['id', 'userId', 'kind', 'title', 'date', 'start', 'endDate', 'end', 'notes', 'updatedAt', 'extra']);
+const PERSON_CORE_KEYS = new Set(['id', 'userId', 'kind', 'type', 'name', 'day', 'month', 'whatsapp', 'role', 'createdAt', 'extra']);
+
+function pickExtra(data: any, coreKeys: Set<string>): Record<string, any> | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  const out: Record<string, any> = {};
+  let hasAny = false;
+  for (const [k, v] of Object.entries(data)) {
+    if (coreKeys.has(k) || v === undefined) continue;
+    out[k] = v;
+    hasAny = true;
+  }
+  return hasAny ? out : undefined;
+}
+
+function spreadExtra(extra: unknown): Record<string, any> {
+  if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+    return extra as Record<string, any>;
+  }
+  return {};
+}
+
 function ensureUserBucket(store: ReturnType<typeof loadLocalStore>, userId: string) {
   if (!store.userData[userId]) {
     store.userData[userId] = {
@@ -119,6 +149,7 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
 
       const settings = settingsRow
         ? {
+            ...spreadExtra((settingsRow as any).extra),
             kind: 'settings',
             mode: settingsRow.mode,
             workStart: settingsRow.workStart,
@@ -130,6 +161,7 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
         : { ...DEFAULT_SETTINGS };
 
       const items = activities.map((a) => ({
+        ...spreadExtra((a as any).extra),
         id: a.id,
         kind: 'activity',
         title: a.title,
@@ -160,6 +192,7 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       }));
 
       const trList = travels.map((t) => ({
+        ...spreadExtra((t as any).extra),
         id: t.id,
         kind: 'travel',
         title: t.title,
@@ -172,6 +205,7 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       }));
 
       const peList = people.map((p) => ({
+        ...spreadExtra((p as any).extra),
         id: p.id,
         kind: 'person',
         type: p.type,
@@ -222,6 +256,7 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
 
     if (usePg) {
       if (docId === 'settings') {
+        const extra = pickExtra(data, SETTINGS_CORE_KEYS);
         await prisma.userSettings.upsert({
           where: { userId },
           create: {
@@ -231,7 +266,8 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
             workEnd: data.workEnd || '18:00',
             workDays: data.workDays || [1, 2, 3, 4, 5],
             categories: data.categories || DEFAULT_CATEGORIES,
-            specialCats: true
+            specialCats: true,
+            extra: extra ?? Prisma.DbNull
           },
           update: {
             mode: data.mode || 'confirm',
@@ -239,7 +275,8 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
             workEnd: data.workEnd || '18:00',
             workDays: data.workDays || [1, 2, 3, 4, 5],
             categories: data.categories || DEFAULT_CATEGORIES,
-            specialCats: true
+            specialCats: true,
+            extra: extra ?? Prisma.DbNull
           }
         });
         res.json({ ok: true });
@@ -267,6 +304,7 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
       }
 
       if (data.kind === 'activity') {
+        const extra = pickExtra(data, ACTIVITY_CORE_KEYS);
         const payload = {
           userId,
           title: String(data.title || ''),
@@ -284,13 +322,14 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
           kept: Boolean(data.kept),
           span: Boolean(data.span),
           notes: String(data.notes || ''),
-          goal: data.goal || null,
+          goal: data.goal ?? Prisma.DbNull,
           subtasks: data.subtasks || [],
           links: data.links || [],
           files: data.files || [],
           history: data.history || [],
           overrides: data.overrides || {},
-          origin: data.origin || null,
+          origin: data.origin ?? Prisma.DbNull,
+          extra: extra ?? Prisma.DbNull,
           rescheduledCount: Number(data.rescheduledCount || 0),
           createdAt: BigInt(data.createdAt || Date.now()),
           updatedAt: BigInt(data.updatedAt || Date.now())
@@ -305,6 +344,7 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
       }
 
       if (data.kind === 'travel') {
+        const extra = pickExtra(data, TRAVEL_CORE_KEYS);
         const payload = {
           userId,
           title: String(data.title || ''),
@@ -313,6 +353,7 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
           endDate: String(data.endDate || data.date || ''),
           end: String(data.end || '18:00'),
           notes: String(data.notes || ''),
+          extra: extra ?? Prisma.DbNull,
           updatedAt: BigInt(data.updatedAt || Date.now())
         };
         await prisma.travel.upsert({
@@ -325,6 +366,7 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
       }
 
       if (data.kind === 'person') {
+        const extra = pickExtra(data, PERSON_CORE_KEYS);
         const payload = {
           userId,
           type: String(data.type || 'aniversario'),
@@ -333,6 +375,7 @@ router.put('/doc/:docId', async (req: Request, res: Response) => {
           month: Number(data.month || 1),
           whatsapp: String(data.whatsapp || ''),
           role: String(data.role || ''),
+          extra: extra ?? Prisma.DbNull,
           createdAt: BigInt(data.createdAt || Date.now())
         };
         await prisma.person.upsert({
