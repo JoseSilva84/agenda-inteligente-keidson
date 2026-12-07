@@ -6,7 +6,7 @@ import {
 } from './agendaHelpers';
 import { DEFAULT_SETTINGS, FileStore, normSettings, stableStr, toast } from './agendaStorage';
 import {
-  clearItinOnce, ensurePrayerItem, ensureRotinaItem, importMembersOnce,
+  clearItinOnce, defaultModelGoal, ensurePrayerItem, ensureRotinaItem, importMembersOnce,
   migrateHolidays, seedPrayerNames, seedQuartas2027, seedSabados2027
 } from './agendaModals';
 
@@ -185,6 +185,15 @@ export let Undo = {
   }
 };
 export let Store = {
+  loadItems(items) {
+    for (const it of items || []) {
+      if (it.goal == null) {
+        const goal = defaultModelGoal(it.id);
+        if (goal) it.goal = goal;
+      }
+      S.items.set(it.id, it);
+    }
+  },
   async start() {
     this.loadLocalCache();
     try {
@@ -192,7 +201,7 @@ export let Store = {
       S.items.clear();
       S.travels.clear();
       S.people.clear();
-      for (const it of data.items || []) S.items.set(it.id, it);
+      this.loadItems(data.items);
       for (const tr of data.travels || []) S.travels.set(tr.id, tr);
       for (const pe of data.people || []) S.people.set(pe.id, pe);
       S.settings = data.settings ? normSettings(data.settings) : DEFAULT_SETTINGS();
@@ -252,7 +261,7 @@ export let Store = {
       const raw = localStorage.getItem(LSK);
       if (raw) {
         const o = JSON.parse(raw);
-        for (const it of o.items || []) S.items.set(it.id, it);
+        this.loadItems(o.items);
         for (const tr of o.travels || []) S.travels.set(tr.id, tr);
         for (const pe of o.people || []) S.people.set(pe.id, pe);
         S.settings = o.settings ? normSettings(o.settings) : null;

@@ -35,6 +35,11 @@ export let MODEL_CATEGORIES2 = [
   { id: "aniversariantes", name: "Aniversariantes", color: "#E0A100" },
   { id: "diasprof", name: "Dias profissionais", color: "#0F8C8C" }
 ];
+export function defaultModelGoal(id) {
+  if (id === "m_licao") return { enabled: true, target: 7, done: 5 };
+  if (id === "m_biblia") return { enabled: true, target: 30, done: 22 };
+  return null;
+}
 export function buildModelData2() {
   const t = todayY();
   const ws = weekStart(t);
@@ -62,7 +67,7 @@ export function buildModelData2() {
     deadline: extra.deadline || "",
     autoResched: extra.autoResched !== false,
     notes: extra.notes || "",
-    goal: extra.goal || { enabled: false, target: 5, done: 0 },
+    goal: extra.goal ?? defaultModelGoal("m_" + idSuffix) ?? { enabled: false, target: 5, done: 0 },
     subtasks: extra.subtasks || [],
     links: extra.links || [],
     files: extra.files || [],
@@ -75,14 +80,12 @@ export function buildModelData2() {
     mk("licao", d(0), "04:00", "04:15", "LIÇÃO", "espiritual", {
       recur: { freq: "daily", days: [], until: "" },
       autoResched: false,
-      overrides: { ...pastOverrides },
-      goal: { enabled: true, target: 7, done: 5 }
+      overrides: { ...pastOverrides }
     }),
     mk("biblia", d(0), "04:15", "04:45", "BÍBLIA", "espiritual", {
       recur: { freq: "daily", days: [], until: "" },
       autoResched: false,
-      overrides: { ...pastOverrides },
-      goal: { enabled: true, target: 30, done: 22 }
+      overrides: { ...pastOverrides }
     }),
     mk("espirito_profecia", d(0), "04:45", "05:00", "ESPÍRITO DE PROFECIA", "espiritual", {
       recur: { freq: "daily", days: [], until: "" },

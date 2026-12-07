@@ -4686,6 +4686,7 @@ body.touch-locked .ev .rzx {
   color: var(--ok);
 }
 .ev-goal-badge.is-compact {
+  height: 16px;
   padding: 0 4px;
 }
 .goal-sect {
@@ -5730,6 +5731,24 @@ body.touch-locked .ev .rzx {
 }
 .g-day.hol.tripd {
   background: linear-gradient(90deg, color-mix(in srgb, var(--tc, #9CA3AF) 16%, transparent) 50%, color-mix(in srgb, #1E3A8A 14%, transparent) 50%);
+}
+.g-inner.cont .g-day {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 23px;
+  line-height: 17px;
+}
+.g-inner.cont .g-dl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-inner.cont .hol-tag {
+  min-width: 0;
+  line-height: 14px;
 }
 .hol-tag.trip-tag {
   background: #4B5563;
