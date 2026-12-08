@@ -186,13 +186,18 @@ export let Undo = {
 };
 export let Store = {
   loadItems(items) {
+    const restored = [];
     for (const it of items || []) {
-      if (it.goal == null) {
-        const goal = defaultModelGoal(it.id);
-        if (goal) it.goal = goal;
+      if (!it.goal?.enabled) {
+        const goal = defaultModelGoal(it);
+        if (goal) {
+          it.goal = goal;
+          restored.push(it);
+        }
       }
       S.items.set(it.id, it);
     }
+    return restored;
   },
   async start() {
     this.loadLocalCache();
@@ -201,7 +206,7 @@ export let Store = {
       S.items.clear();
       S.travels.clear();
       S.people.clear();
-      this.loadItems(data.items);
+      const restoredGoals = this.loadItems(data.items);
       for (const tr of data.travels || []) S.travels.set(tr.id, tr);
       for (const pe of data.people || []) S.people.set(pe.id, pe);
       S.settings = data.settings ? normSettings(data.settings) : DEFAULT_SETTINGS();
@@ -227,6 +232,7 @@ export let Store = {
       } catch {
       }
       this.saveLocal();
+      await Promise.allSettled(restoredGoals.map((it) => api.put(`/agenda/doc/${encodeURIComponent(it.id)}`, it)));
       Undo.seedAll();
       S.onAfterLoad && S.onAfterLoad();
       S.onRender && S.onRender();

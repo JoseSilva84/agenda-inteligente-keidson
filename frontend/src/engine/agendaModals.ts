@@ -35,9 +35,15 @@ export let MODEL_CATEGORIES2 = [
   { id: "aniversariantes", name: "Aniversariantes", color: "#E0A100" },
   { id: "diasprof", name: "Dias profissionais", color: "#0F8C8C" }
 ];
-export function defaultModelGoal(id) {
-  if (id === "m_licao") return { enabled: true, target: 7, done: 5 };
-  if (id === "m_biblia") return { enabled: true, target: 30, done: 22 };
+export function defaultModelGoal(item) {
+  const title = String(item.title || "").trim().toLocaleUpperCase("pt-BR");
+  const daily = item.recur?.freq === "daily";
+  if (item.id === "m_licao" || daily && title === "LIÇÃO" && item.start === "04:00" && item.end === "04:15") {
+    return { enabled: true, target: 7, done: 5 };
+  }
+  if (item.id === "m_biblia" || daily && title === "BÍBLIA" && item.start === "04:15" && item.end === "04:45") {
+    return { enabled: true, target: 30, done: 22 };
+  }
   return null;
 }
 export function buildModelData2() {
@@ -67,7 +73,7 @@ export function buildModelData2() {
     deadline: extra.deadline || "",
     autoResched: extra.autoResched !== false,
     notes: extra.notes || "",
-    goal: extra.goal ?? defaultModelGoal("m_" + idSuffix) ?? { enabled: false, target: 5, done: 0 },
+    goal: extra.goal ?? defaultModelGoal({ id: "m_" + idSuffix }) ?? { enabled: false, target: 5, done: 0 },
     subtasks: extra.subtasks || [],
     links: extra.links || [],
     files: extra.files || [],
